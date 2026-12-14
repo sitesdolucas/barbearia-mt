@@ -161,7 +161,7 @@ function slots(){
  if(st.d===null){$("slots").innerHTML='<span class="note">Escolha um dia.</span>';return}
  const d=days[st.d],k=key(d),now=new Date(),out=[],a=min(AG.semana[d.getDay()][0]),b=min(AG.semana[d.getDay()][1]);
  if(!occ[k]){$("slots").innerHTML='<span class="note">Carregando horários…</span>';carrega(k);return}carrega(k);
- for(let m=a;m+30<=b;m+=30){const t=String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+ const ps=+AG.passo||30;for(let m=a;m+ps<=b;m+=ps){const t=String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
   const past=d.toDateString()===now.toDateString()&&m<=now.getHours()*60+now.getMinutes();
   out.push(`<button class="chip" data-t="${t}" aria-pressed="${st.h===t}" ${busy(k,t)||past?"disabled":""}>${t}</button>`)}
  $("slots").innerHTML=out.join("");
