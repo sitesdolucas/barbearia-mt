@@ -85,7 +85,7 @@ nav .links a{text-decoration:none;color:var(--mut)}
 <div class="sum">
 <h3>Sua reserva</h3>
 <dl><dt>Serviço</dt><dd id="sS">—</dd><dt>Dia</dt><dd id="sD">—</dd><dt>Horário</dt><dd id="sH">—</dd><dt>Valor</dt><dd id="sV">—</dd></dl>
-<form id="f"><input id="nome" placeholder="Seu nome" autocomplete="name" required><input id="whats" placeholder="Seu WhatsApp com DDD" inputmode="tel" autocomplete="tel" required><button class="btn" id="go" disabled>Confirmar reserva</button></form>
+<form id="f"><input id="nome" placeholder="Seu nome" autocomplete="name" required><input id="whats" placeholder="Seu WhatsApp: (22) 99999-9999" inputmode="numeric" autocomplete="tel" maxlength="15" required><div class="step" style="margin:4px 0 8px">Como prefere pagar?</div><div class="chips" id="pg" style="margin-bottom:12px"><button type="button" class="chip" data-p="local" aria-pressed="true">Pagar na barbearia<small>Dinheiro, cartão ou Pix na hora</small></button><button type="button" class="chip" data-p="pix" aria-pressed="false">Pagar agora no Pix<small>Garante o horário</small></button></div><button class="btn" id="go" disabled>Confirmar reserva</button></form>
 <div class="ok" id="ok"></div>
 <div id="pix" style="display:none;text-align:center;margin-top:12px"></div><p class="note">O horário fica reservado só para você assim que confirmar.</p>
 </div>
@@ -127,18 +127,26 @@ footer{padding:22px 0;color:var(--mut);font-size:13px;text-align:center}
 
 <script>
 {
-const S=[{n:"Corte degradê",p:35,d:"Máquina, tesoura e acabamento na navalha"},{n:"Corte + barba",p:55,d:"O combo completo"},{n:"Descoloração",p:90,d:"Platinado ou nevou, com tratamento"},{n:"Reflexo",p:70,d:"Luzes no topo com acabamento"},{n:"Pigmentação",p:25,d:"Realça o desenho do corte ou da barba"}];
+let S=[];
 const H={1:[9,19],2:[9,19],3:[9,19],4:[9,19],5:[9,19],6:[9,19]};
 const W=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
-const st={s:null,d:null,h:null};
+const st={s:null,d:null,h:null,p:"local"};
 const $=id=>document.getElementById(id);
 const brl=v=>"R$ "+v.toFixed(2).replace(".",",");
-const API="https://script.google.com/macros/s/AKfycbynJ41bocTeujfCY-vJd3sQKJbT1QAJQZCsL2nSWYjmHFC5_dp9jwCTE_LaTpDmsUJ9/exec";const occ={};
+const API="https://script.google.com/macros/s/AKfycbzY8jsDp-JTpgGarLc0KT5Jvh4OJp_VuxmZ0VX29X3KP-16EOQfSlIR438nfJwxh9sk6g/exec";const occ={};
 const key=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const busy=(k,t)=>(occ[k]||[]).includes(t);
 function carrega(k){if(occ[k]&&occ[k].t>Date.now()-30000)return;fetch(API+"?a=horarios&data="+k).then(r=>r.json()).then(j=>{occ[k]=j.ocupados||[];occ[k].t=Date.now();slots()}).catch(()=>{})}
-$("svc").innerHTML=S.map((s,i)=>`<button class="chip" data-i="${i}" aria-pressed="false">${s.n}<small>${brl(s.p)}</small></button>`).join("");
-$("cards").innerHTML=S.map(s=>`<div class="card"><b>${s.n}</b><span>${brl(s.p)}</span><p>${s.d}</p></div>`).join("");
+const esc=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+const preco=s=>s.de?`<s style="opacity:.6">${brl(s.de)}</s> ${brl(s.p)}`:brl(s.p);
+function servicos(){
+ $("svc").innerHTML=S.length?S.map((s,i)=>`<button class="chip" data-i="${i}" aria-pressed="${st.s===i}">${s.de?"🔥 ":""}${esc(s.n)}<small>${preco(s)}</small></button>`).join(""):'<span class="note">Carregando serviços…</span>';
+ $("cards").innerHTML=S.map(s=>`<div class="card"><b>${s.de?"🔥 ":""}${esc(s.n)}</b><span>${preco(s)}</span><p>${esc(s.d)}</p></div>`).join("");
+}
+servicos();
+fetch(API+"?a=menu").then(r=>r.json()).then(j=>{S=(j.menu||[]).map(m=>({n:m.nome,p:m.preco,de:m.de,d:m.desc||""}));servicos();sum()}).catch(()=>{$("svc").innerHTML='<span class="note">Sem conexão. Atualize a página.</span>'});
+$("whats").addEventListener("input",e=>{const d=e.target.value.replace(/\D/g,"").slice(0,11);let o=d;if(d.length>2)o="("+d.slice(0,2)+") "+d.slice(2);if(d.length>7)o="("+d.slice(0,2)+") "+d.slice(2,d.length-4)+"-"+d.slice(-4);e.target.value=o});
+$("pg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.p=b.dataset.p;for(const x of $("pg").children)x.setAttribute("aria-pressed",x===b);$("go").textContent=st.p==="pix"?"Reservar e pagar no Pix":"Confirmar reserva"});
 const days=[];for(let i=0,d=new Date();days.length<7;i++){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()+i);if(H[x.getDay()])days.push(x)}
 $("days").innerHTML=days.map((d,i)=>`<button class="chip" data-i="${i}" aria-pressed="false">${i===0&&d.toDateString()===new Date().toDateString()?"Hoje":W[d.getDay()]}<small>${d.getDate()}/${d.getMonth()+1}</small></button>`).join("");
 $("hrs").innerHTML=W.map((w,i)=>H[i]?`<div><span>${w}</span><b>${H[i][0]}h – ${H[i][1]}h</b></div>`:`<div class="off"><span>${w}</span><span>Fechado</span></div>`).join("");
@@ -152,8 +160,8 @@ function slots(){
  $("slots").innerHTML=out.join("");
 }
 function sum(){
- $("sS").textContent=st.s===null?"—":S[st.s].n;
- $("sV").textContent=st.s===null?"—":brl(S[st.s].p);
+ $("sS").textContent=st.s===null||!S[st.s]?"—":S[st.s].n;
+ $("sV").textContent=st.s===null||!S[st.s]?"—":brl(S[st.s].p);
  $("sD").textContent=st.d===null?"—":W[days[st.d].getDay()]+", "+days[st.d].getDate()+"/"+(days[st.d].getMonth()+1);
  $("sH").textContent=st.h||"—";
  $("go").disabled=!(st.s!==null&&st.d!==null&&st.h);
@@ -164,18 +172,23 @@ function pick(box,attr,keyName,cast){
   if(keyName==="d"){st.h=null;slots()}sum();$("ok").style.display="none"});
 }
 pick($("svc"),"i","s",Number);pick($("days"),"i","d",Number);pick($("slots"),"t","h",String);
+let poll=null;
 $("f").addEventListener("submit",async e=>{e.preventDefault();
  const nome=$("nome").value.trim(),whats=$("whats").value.replace(/\D/g,"");
- const ok=$("ok");ok.style.display="block";
+ const ok=$("ok");ok.style.display="block";ok.style.background="";
  if(whats.length<10){ok.textContent="Digite seu WhatsApp com DDD.";return}
  const k=key(days[st.d]),h=st.h,sd=$("sD").textContent,sv=S[st.s].n;
- $("go").disabled=true;ok.textContent="Reservando…";
- try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({a:"reserva",nome,whats,data:k,hora:h,servico:sv+" ("+brl(S[st.s].p)+")"})});
+ $("go").disabled=true;ok.textContent="Reservando…";$("pix").style.display="none";clearInterval(poll);
+ try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({a:"reserva",nome,whats:$("whats").value,data:k,hora:h,servico:sv,pagar:st.p})});
   const j=await r.json();
-  if(!j.ok){ok.textContent=j.erro==="dados"?"Preencha todos os campos.":(j.erro||"Não deu certo. Tente de novo.");delete occ[k];slots();sum();return}
-  ok.textContent=`Pronto, ${nome}! ${sv} marcado para ${sd} às ${h}. Até lá!`;
-  if(j.pix){$("pix").style.display="block";$("pix").innerHTML=`<p>Para garantir, pague o sinal de ${brl(j.pix.valor)} no Pix:</p><img src="data:image/png;base64,${j.pix.img}" style="width:200px;background:#fff;padding:8px;border-radius:8px"><p><button class="btn" type="button" id="cp">Copiar código Pix</button></p>`;$("cp").onclick=()=>navigator.clipboard.writeText(j.pix.qr)}
+  if(!j.ok){ok.style.background="#5a1f1f";ok.textContent=j.erro==="dados"?"Preencha todos os campos.":(j.erro||"Não deu certo. Tente de novo.");delete occ[k];slots();sum();return}
   (occ[k]=occ[k]||[]).push(h);st.h=null;slots();sum();
+  if(!j.pix){ok.textContent=`Pronto, ${nome}! ${sv} marcado para ${sd} às ${h}. Até lá!`;return}
+  ok.textContent=`Quase lá, ${nome}! Pague ${brl(j.pix.valor)} no Pix para confirmar ${sv} em ${sd} às ${h}. O horário fica guardado por 15 minutos.`;
+  $("pix").style.display="block";$("pix").innerHTML=`<img src="data:image/png;base64,${j.pix.img}" alt="QR Code Pix" style="width:210px;background:#fff;padding:8px;border-radius:8px"><p><button class="btn" type="button" id="cp">Copiar código Pix</button></p><p class="note" id="pst">Esperando o pagamento…</p>`;
+  $("cp").onclick=()=>{navigator.clipboard.writeText(j.pix.qr);$("cp").textContent="Copiado! Cole no app do seu banco"};
+  const t0=Date.now();poll=setInterval(async()=>{if(Date.now()-t0>15*60000){clearInterval(poll);$("pst").textContent="O tempo do Pix acabou. Faça a reserva de novo.";return}
+   try{const q=await fetch(API+"?a=pix&tipo=reserva&id="+j.id).then(r=>r.json());if(q.pago){clearInterval(poll);$("pix").innerHTML="";ok.textContent=`✅ Pagamento confirmado! ${sv} marcado para ${sd} às ${h}. Até lá, ${nome}!`}}catch(er){}},4000);
  }catch(err){ok.textContent="Sem conexão. Tente de novo.";sum()}
 });
 slots();sum();
